@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>{% block title %}NeuroGuard AI{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<style>
+:root {
+  --bg: #030810;
+  --bg2: #050f1f;
+  --card: #080f20;
+  --card2: #0a1428;
+  --border: #0d2040;
+  --border2: #1a3a5c;
+  --accent: #00d4ff;
+  --accent2: #0088cc;
+  --green: #00ff88;
+  --red: #ff3366;
+  --yellow: #ffcc00;
+  --purple: #aa44ff;
+  --orange: #ff8800;
+  --text: #e0f0ff;
+  --text2: #7090a0;
+  --glow: 0 0 20px rgba(0,212,255,0.3);
+  --glow-red: 0 0 20px rgba(255,51,102,0.5);
+  --glow-green: 0 0 20px rgba(0,255,136,0.3);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: 'Rajdhani', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: hidden;
+}
+/* Grid background */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none; z-index: 0;
+}
+/* Sidebar */
+.sidebar {
+  position: fixed; left: 0; top: 0; bottom: 0; width: 240px;
+  background: linear-gradient(180deg, #060d1a 0%, #030810 100%);
+  border-right: 1px solid var(--border);
+  z-index: 100; padding: 0;
+  display: flex; flex-direction: column;
+}
+.sidebar-logo {
+  padding: 24px 20px;
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+}
+.sidebar-logo .logo-icon {
+  width: 50px; height: 50px; margin: 0 auto 10px;
+  background: radial-gradient(circle, #00d4ff33, transparent);
+  border: 2px solid var(--accent); border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; color: var(--accent);
+  box-shadow: var(--glow);
+  animation: pulse-logo 3s ease-in-out infinite;
+}
+@keyframes pulse-logo {
+  0%,100%{box-shadow:0 0 20px rgba(0,212,255,0.3);}
+  50%{box-shadow:0 0 40px rgba(0,212,255,0.7);}
+}
+.sidebar-logo h1 { font-family:'Orbitron',sans-serif; font-size:16px; color:var(--accent); letter-spacing:2px; }
+.sidebar-logo p { font-size:10px; color:var(--text2); letter-spacing:1px; margin-top:2px; }
+.sidebar-nav { padding: 20px 0; flex: 1; }
+.nav-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 20px; color: var(--text2); font-size: 15px;
+  font-weight: 500; text-decoration: none; letter-spacing: 0.5px;
+  transition: all 0.3s; position: relative; cursor: pointer;
+}
+.nav-item:hover, .nav-item.active {
+  color: var(--accent); background: linear-gradient(90deg, rgba(0,212,255,0.1), transparent);
+}
+.nav-item.active::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: var(--accent); box-shadow: var(--glow);
+}
+.nav-item i { width: 20px; text-align: center; font-size: 16px; }
+.sidebar-footer {
+  padding: 16px 20px; border-top: 1px solid var(--border);
+  font-size: 12px; color: var(--text2);
+}
+.sidebar-footer .user-info { display: flex; align-items: center; gap: 10px; }
+.user-avatar {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--purple));
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Orbitron'; font-size: 13px; font-weight: 700; color: #fff;
+}
+/* Main */
+.main { margin-left: 240px; min-height: 100vh; position: relative; z-index: 1; }
+/* Top bar */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 30px; border-bottom: 1px solid var(--border);
+  background: rgba(3,8,16,0.8); backdrop-filter: blur(10px);
+  position: sticky; top: 0; z-index: 50;
+}
+.topbar-title { font-family: 'Orbitron'; font-size: 18px; color: var(--text); }
+.topbar-right { display: flex; align-items: center; gap: 16px; }
+.datetime { font-family: 'Share Tech Mono'; font-size: 12px; color: var(--accent); }
+.status-badge {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; color: var(--green); letter-spacing: 1px;
+}
+.status-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+  animation: blink 2s ease-in-out infinite;
+}
+@keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+/* Content */
+.content { padding: 30px; }
+/* Cards */
+.card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 12px; padding: 24px; position: relative; overflow: hidden;
+}
+.card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0.5;
+}
+.card-grid { display: grid; gap: 20px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 22px; border: none; border-radius: 8px; cursor: pointer;
+  font-family: 'Rajdhani'; font-size: 15px; font-weight: 600; letter-spacing: 1px;
+  transition: all 0.3s; text-decoration: none;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent2), var(--accent));
+  color: #000; box-shadow: 0 0 20px rgba(0,212,255,0.3);
+}
+.btn-primary:hover { box-shadow: 0 0 30px rgba(0,212,255,0.6); transform: translateY(-1px); }
+.btn-danger {
+  background: linear-gradient(135deg, #cc0033, var(--red));
+  color: #fff; box-shadow: var(--glow-red);
+}
+.btn-success {
+  background: linear-gradient(135deg, #00aa55, var(--green));
+  color: #000;
+}
+.btn-ghost {
+  background: transparent; color: var(--text2); border: 1px solid var(--border2);
+}
+.btn-ghost:hover { color: var(--accent); border-color: var(--accent); }
+/* Form inputs */
+.form-group { margin-bottom: 18px; }
+.form-group label { display: block; font-size: 12px; color: var(--text2); letter-spacing: 1px; margin-bottom: 6px; text-transform: uppercase; }
+.form-control {
+  width: 100%; padding: 10px 14px;
+  background: rgba(0,212,255,0.04); border: 1px solid var(--border2);
+  border-radius: 8px; color: var(--text); font-family: 'Rajdhani'; font-size: 15px;
+  transition: all 0.3s; outline: none;
+}
+.form-control:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(0,212,255,0.1); }
+select.form-control option { background: var(--card); }
+/* Notifications */
+.notification {
+  position: fixed; top: 20px; right: 20px; z-index: 9999;
+  padding: 14px 20px; border-radius: 10px; font-size: 14px; font-weight: 600;
+  display: flex; align-items: center; gap: 10px;
+  animation: slideIn 0.3s ease; max-width: 320px;
+  border: 1px solid; backdrop-filter: blur(10px);
+}
+.notification.success { background: rgba(0,255,136,0.1); border-color: var(--green); color: var(--green); }
+.notification.error { background: rgba(255,51,102,0.1); border-color: var(--red); color: var(--red); }
+.notification.info { background: rgba(0,212,255,0.1); border-color: var(--accent); color: var(--accent); }
+@keyframes slideIn { from{transform:translateX(100%);opacity:0;} to{transform:translateX(0);opacity:1;} }
+.section-header {
+  font-family: 'Orbitron'; font-size: 11px; color: var(--accent);
+  letter-spacing: 3px; text-transform: uppercase; margin-bottom: 6px;
+}
+.section-title { font-size: 24px; font-weight: 700; color: var(--text); margin-bottom: 24px; }
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+</style>
+{% block extra_head %}{% endblock %}
+</head>
+<body>
+{% if session.get('username') %}
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon"><i class="fas fa-brain"></i></div>
+    <h1>NEUROGUARD</h1>
+    <p>AI MONITORING SYSTEM</p>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="/dashboard" class="nav-item {% if request.endpoint=='dashboard' %}active{% endif %}">
+      <i class="fas fa-th-large"></i> Dashboard
+    </a>
+    <a href="/predict" class="nav-item {% if request.endpoint=='predict_page' %}active{% endif %}">
+      <i class="fas fa-stethoscope"></i> Manual Prediction
+    </a>
+    <a href="/live" class="nav-item {% if request.endpoint=='live_page' %}active{% endif %}">
+      <i class="fas fa-satellite-dish"></i> Live Streaming
+    </a>
+    <a href="/reports" class="nav-item {% if request.endpoint=='reports_page' %}active{% endif %}">
+      <i class="fas fa-file-medical-alt"></i> Reports
+    </a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-info">
+      <div class="user-avatar">{{ session['name'][0].upper() }}</div>
+      <div>
+        <div style="color:var(--text);font-weight:600;font-size:13px;">{{ session['name'] }}</div>
+        <div style="font-size:11px;">Medical Admin</div>
+      </div>
+    </div>
+    <a href="/logout" style="display:block;margin-top:12px;color:var(--red);font-size:12px;text-decoration:none;letter-spacing:1px;">
+      <i class="fas fa-sign-out-alt"></i> LOGOUT
+    </a>
+  </div>
+</div>
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title">{% block page_title %}Dashboard{% endblock %}</div>
+    <div class="topbar-right">
+      <div class="status-badge"><div class="status-dot"></div>SYSTEM ONLINE</div>
+      <div class="datetime" id="live-clock">--:--:--</div>
+    </div>
+  </div>
+  <div class="content">
+    {% block content %}{% endblock %}
+  </div>
+</div>
+{% else %}
+{% block auth_content %}{% endblock %}
+{% endif %}
+
+<div id="notification-container"></div>
+
+<script>
+function showNotification(msg, type='info') {
+  const el = document.createElement('div');
+  el.className = `notification ${type}`;
+  const icons = {success:'fa-check-circle', error:'fa-exclamation-circle', info:'fa-info-circle'};
+  el.innerHTML = `<i class="fas ${icons[type]||'fa-info-circle'}"></i> ${msg}`;
+  document.getElementById('notification-container').appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+// Live clock
+function updateClock() {
+  const el = document.getElementById('live-clock');
+  if (!el) return;
+  const now = new Date();
+  el.textContent = now.toLocaleDateString('en-IN', {day:'2-digit',month:'short',year:'numeric'}) +
+    ' ' + now.toLocaleTimeString('en-IN', {hour12:false});
+}
+updateClock(); setInterval(updateClock, 1000);
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

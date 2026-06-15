@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+{% block title %}Manual Prediction — NeuroGuard AI{% endblock %}
+{% block page_title %}Manual Prediction{% endblock %}
+
+{% block extra_head %}
+<style>
+.predict-layout{display:grid;grid-template-columns:420px 1fr;gap:24px;align-items:start;}
+.input-panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:26px;}
+.result-panel{display:flex;flex-direction:column;gap:20px;}
+.input-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.field-group{position:relative;}
+.field-group label{display:block;font-size:11px;color:var(--text2);letter-spacing:1px;margin-bottom:6px;text-transform:uppercase;}
+.field-group input{
+  width:100%;padding:10px 40px 10px 12px;
+  background:rgba(0,212,255,0.04);border:1px solid var(--border2);
+  border-radius:8px;color:var(--text);font-family:'Share Tech Mono';font-size:14px;
+  outline:none;transition:all 0.3s;
+}
+.field-group input:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(0,212,255,0.1);}
+.field-unit{
+  position:absolute;right:10px;top:50%;transform:translateY(10%);
+  font-size:10px;color:var(--text2);letter-spacing:0.5px;
+}
+/* Gauge */
+.gauge-wrap{
+  background:var(--card);border:1px solid var(--border);border-radius:12px;
+  padding:26px;text-align:center;
+}
+.gauge-container{position:relative;width:220px;height:120px;margin:0 auto 16px;}
+.gauge-svg{width:100%;height:100%;}
+.gauge-val{
+  position:absolute;bottom:0;left:50%;transform:translateX(-50%);
+  font-family:'Orbitron';font-size:20px;font-weight:700;
+  text-shadow:0 0 20px currentColor;
+}
+.gauge-label{font-family:'Orbitron';font-size:14px;letter-spacing:2px;}
+/* Probability bars */
+.prob-panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px;}
+.prob-item{margin-bottom:20px;}
+.prob-header{display:flex;justify-content:space-between;margin-bottom:8px;font-size:13px;font-weight:600;}
+.prob-track{height:10px;background:rgba(255,255,255,0.06);border-radius:5px;overflow:hidden;position:relative;}
+.prob-fill{height:100%;border-radius:5px;transition:width 1.2s cubic-bezier(0.4,0,0.2,1);width:0%;}
+.prob-item.cls0 .prob-fill{background:linear-gradient(90deg,#00aa55,var(--green));box-shadow:0 0 10px rgba(0,255,136,0.4);}
+.prob-item.cls1 .prob-fill{background:linear-gradient(90deg,#cc0033,var(--red));box-shadow:0 0 10px rgba(255,51,102,0.4);}
+.prob-item.cls2 .prob-fill{background:linear-gradient(90deg,#cc9900,var(--yellow));box-shadow:0 0 10px rgba(255,204,0,0.4);}
+.prob-item.cls3 .prob-fill{background:linear-gradient(90deg,#7700cc,var(--purple));box-shadow:0 0 10px rgba(170,68,255,0.4);}
+/* Predicted class result */
+.result-badge{
+  border-radius:12px;padding:20px;display:flex;align-items:center;gap:16px;
+  transition:all 0.5s;border:1px solid transparent;
+}
+.result-badge.normal{background:rgba(0,255,136,0.08);border-color:rgba(0,255,136,0.3);}
+.result-badge.seizure{background:rgba(255,51,102,0.08);border-color:rgba(255,51,102,0.3);}
+.result-badge.cardiac{background:rgba(255,204,0,0.08);border-color:rgba(255,204,0,0.3);}
+.result-badge.respiratory{background:rgba(170,68,255,0.08);border-color:rgba(170,68,255,0.3);}
+.result-icon{width:52px;height:52px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.result-main{font-family:'Orbitron';font-size:20px;font-weight:700;}
+.result-sub{font-size:13px;color:var(--text2);margin-top:4px;}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;}
+.preset-btn{
+  padding:6px 12px;border:1px solid var(--border2);border-radius:6px;
+  background:transparent;color:var(--text2);font-size:12px;cursor:pointer;
+  font-family:'Rajdhani';font-weight:600;letter-spacing:0.5px;transition:all 0.2s;
+}
+.preset-btn:hover{border-color:var(--accent);color:var(--accent);}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="section-header">DIAGNOSTIC MODULE</div>
+<div class="section-title">Manual Patient Prediction</div>
+
+<div class="predict-layout">
+  <!-- Input Panel -->
+  <div class="input-panel">
+    <div style="font-size:13px;color:var(--text2);margin-bottom:14px;">Quick Test Presets:</div>
+    <div class="presets">
+      <button class="preset-btn" onclick="loadPreset('normal')">✓ Normal</button>
+      <button class="preset-btn" onclick="loadPreset('seizure')" style="color:var(--red);border-color:rgba(255,51,102,0.3);">⚠ Seizure</button>
+      <button class="preset-btn" onclick="loadPreset('cardiac')" style="color:var(--yellow);border-color:rgba(255,204,0,0.3);">♥ Cardiac</button>
+      <button class="preset-btn" onclick="loadPreset('respiratory')" style="color:var(--purple);border-color:rgba(170,68,255,0.3);">🫁 Respiratory</button>
+    </div>
+    <div style="font-size:14px;font-weight:600;margin-bottom:16px;color:var(--text2);border-top:1px solid var(--border);padding-top:16px;">EEG Parameters</div>
+    <div class="input-grid">
+      <div class="field-group">
+        <label>EEG Band Power</label>
+        <input type="number" id="EEG_band_power" value="30" step="0.1"/>
+        <span class="field-unit">μV²</span>
+      </div>
+      <div class="field-group">
+        <label>EEG Entropy</label>
+        <input type="number" id="EEG_entropy" value="0.5" step="0.01" min="0" max="1"/>
+        <span class="field-unit">H</span>
+      </div>
+      <div class="field-group">
+        <label>EEG Spike Rate</label>
+        <input type="number" id="EEG_spike_rate" value="1.0" step="0.1"/>
+        <span class="field-unit">/s</span>
+      </div>
+    </div>
+    <div style="font-size:14px;font-weight:600;margin:16px 0;color:var(--text2);">ECG / Cardiac Parameters</div>
+    <div class="input-grid">
+      <div class="field-group">
+        <label>Heart Rate</label>
+        <input type="number" id="heart_rate" value="75" step="1"/>
+        <span class="field-unit">bpm</span>
+      </div>
+      <div class="field-group">
+        <label>HRV</label>
+        <input type="number" id="HRV" value="45" step="1"/>
+        <span class="field-unit">ms</span>
+      </div>
+      <div class="field-group">
+        <label>RR Interval</label>
+        <input type="number" id="RR_interval" value="0.8" step="0.01"/>
+        <span class="field-unit">s</span>
+      </div>
+    </div>
+    <div style="font-size:14px;font-weight:600;margin:16px 0;color:var(--text2);">Respiratory Parameters</div>
+    <div class="input-grid">
+      <div class="field-group">
+        <label>Respiration Rate</label>
+        <input type="number" id="respiration_rate" value="16" step="1"/>
+        <span class="field-unit">/min</span>
+      </div>
+      <div class="field-group">
+        <label>SpO₂ Level</label>
+        <input type="number" id="SpO2_level" value="98" step="0.1" min="0" max="100"/>
+        <span class="field-unit">%</span>
+      </div>
+    </div>
+    <button onclick="runPrediction()" style="
+      width:100%;margin-top:20px;padding:14px;border:none;border-radius:8px;cursor:pointer;
+      font-family:'Orbitron';font-size:13px;letter-spacing:2px;font-weight:700;
+      background:linear-gradient(135deg,#0088cc,#00d4ff);color:#000;
+      box-shadow:0 0 20px rgba(0,212,255,0.3);transition:all 0.3s;
+    " id="predict-btn">⚡ RUN PREDICTION</button>
+  </div>
+
+  <!-- Result Panel -->
+  <div class="result-panel">
+    <!-- Gauge -->
+    <div class="gauge-wrap" id="gauge-panel">
+      <div style="font-family:'Orbitron';font-size:11px;color:var(--text2);letter-spacing:3px;margin-bottom:12px;">RISK METER</div>
+      <div class="gauge-container">
+        <svg class="gauge-svg" viewBox="0 0 220 120">
+          <defs>
+            <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#00ff88"/>
+              <stop offset="33%" stop-color="#ffcc00"/>
+              <stop offset="66%" stop-color="#ff8800"/>
+              <stop offset="100%" stop-color="#ff3366"/>
+            </linearGradient>
+          </defs>
+          <!-- Track -->
+          <path d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="14" stroke-linecap="round"/>
+          <!-- Fill -->
+          <path id="gauge-fill" d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="url(#gaugeGrad)" stroke-width="14" stroke-linecap="round"
+            stroke-dasharray="0 283" style="transition:stroke-dasharray 1.5s cubic-bezier(0.4,0,0.2,1);"/>
+          <!-- Tick marks -->
+          <text x="14" y="125" fill="#7090a0" font-size="9" font-family="Share Tech Mono">LOW</text>
+          <text x="168" y="125" fill="#7090a0" font-size="9" font-family="Share Tech Mono">HIGH</text>
+        </svg>
+        <div class="gauge-val" id="gauge-pct" style="color:var(--text2);">—</div>
+      </div>
+      <div class="gauge-label" id="gauge-class" style="color:var(--text2);">AWAITING ANALYSIS</div>
+    </div>
+
+    <!-- Predicted Class Badge -->
+    <div class="result-badge" id="result-badge" style="background:rgba(255,255,255,0.03);border-color:var(--border);">
+      <div class="result-icon" id="result-icon" style="background:rgba(255,255,255,0.05);color:var(--text2);">
+        <i class="fas fa-question"></i>
+      </div>
+      <div>
+        <div class="result-main" id="result-label" style="color:var(--text2);">No Prediction Yet</div>
+        <div class="result-sub" id="result-time">Run prediction to see results</div>
+      </div>
+    </div>
+
+    <!-- Probability bars -->
+    <div class="prob-panel">
+      <div style="font-family:'Orbitron';font-size:11px;color:var(--text2);letter-spacing:3px;margin-bottom:16px;">CLASS PROBABILITIES</div>
+      <div class="prob-item cls0">
+        <div class="prob-header"><span style="color:var(--green);">● Normal</span><span id="p0">—</span></div>
+        <div class="prob-track"><div class="prob-fill" id="pf0"></div></div>
+      </div>
+      <div class="prob-item cls1">
+        <div class="prob-header"><span style="color:var(--red);">● Epileptic Seizure</span><span id="p1">—</span></div>
+        <div class="prob-track"><div class="prob-fill" id="pf1"></div></div>
+      </div>
+      <div class="prob-item cls2">
+        <div class="prob-header"><span style="color:var(--yellow);">● Cardiac Abnormality</span><span id="p2">—</span></div>
+        <div class="prob-track"><div class="prob-fill" id="pf2"></div></div>
+      </div>
+      <div class="prob-item cls3">
+        <div class="prob-header"><span style="color:var(--purple);">● Respiratory Distress</span><span id="p3">—</span></div>
+        <div class="prob-track"><div class="prob-fill" id="pf3"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const presets = {
+  normal: {EEG_band_power:25,EEG_entropy:0.45,EEG_spike_rate:0.8,heart_rate:72,HRV:55,RR_interval:0.83,respiration_rate:15,SpO2_level:98},
+  seizure:{EEG_band_power:85,EEG_entropy:0.92,EEG_spike_rate:8.5,heart_rate:110,HRV:18,RR_interval:0.55,respiration_rate:24,SpO2_level:91},
+  cardiac:{EEG_band_power:30,EEG_entropy:0.5,EEG_spike_rate:1.0,heart_rate:145,HRV:12,RR_interval:0.41,respiration_rate:20,SpO2_level:93},
+  respiratory:{EEG_band_power:35,EEG_entropy:0.55,EEG_spike_rate:1.5,heart_rate:105,HRV:35,RR_interval:0.65,respiration_rate:34,SpO2_level:84}
+};
+
+function loadPreset(name){
+  const p=presets[name];
+  Object.entries(p).forEach(([k,v])=>{const el=document.getElementById(k);if(el)el.value=v;});
+}
+
+const classConfig={
+  Normal:{color:'var(--green)',bg:'rgba(0,255,136,0.08)',border:'rgba(0,255,136,0.3)',icon:'fa-check-circle',cls:'normal'},
+  'Epileptic Seizure':{color:'var(--red)',bg:'rgba(255,51,102,0.08)',border:'rgba(255,51,102,0.3)',icon:'fa-exclamation-triangle',cls:'seizure'},
+  'Cardiac Abnormality':{color:'var(--yellow)',bg:'rgba(255,204,0,0.08)',border:'rgba(255,204,0,0.3)',icon:'fa-heartbeat',cls:'cardiac'},
+  'Respiratory Distress':{color:'var(--purple)',bg:'rgba(170,68,255,0.08)',border:'rgba(170,68,255,0.3)',icon:'fa-lungs',cls:'respiratory'}
+};
+
+const classKeys=['Normal','Epileptic Seizure','Cardiac Abnormality','Respiratory Distress'];
+
+async function runPrediction(){
+  const btn=document.getElementById('predict-btn');
+  btn.textContent='⏳ ANALYZING...';btn.disabled=true;
+  const fields=['EEG_band_power','EEG_entropy','EEG_spike_rate','heart_rate','HRV','RR_interval','respiration_rate','SpO2_level'];
+  const sample={};
+  fields.forEach(f=>{sample[f]=parseFloat(document.getElementById(f).value)||0;});
+  try{
+    const res=await fetch('/api/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(sample)});
+    const data=await res.json();
+    if(data.success) showResult(data.result);
+    else showNotification(data.message,'error');
+  }catch(e){showNotification('Prediction failed','error');}
+  finally{btn.textContent='⚡ RUN PREDICTION';btn.disabled=false;}
+}
+
+function showResult(r){
+  const cfg=classConfig[r.label]||classConfig['Normal'];
+  const probs=r.probabilities;
+  // Risk score (inverse of normal prob)
+  const risk=100-(probs['Normal']||0);
+  // Gauge animation
+  const total=283;
+  const fill=Math.round((risk/100)*total);
+  document.getElementById('gauge-fill').style.strokeDasharray=`${fill} ${total}`;
+  document.getElementById('gauge-pct').textContent=risk.toFixed(0)+'%';
+  document.getElementById('gauge-pct').style.color=cfg.color;
+  document.getElementById('gauge-class').textContent=r.label.toUpperCase();
+  document.getElementById('gauge-class').style.color=cfg.color;
+  // Badge
+  const badge=document.getElementById('result-badge');
+  badge.style.background=cfg.bg;badge.style.borderColor=cfg.border;
+  const icon=document.getElementById('result-icon');
+  icon.style.background=cfg.bg;icon.style.color=cfg.color;
+  icon.innerHTML=`<i class="fas ${cfg.icon}"></i>`;
+  document.getElementById('result-label').textContent=r.label;
+  document.getElementById('result-label').style.color=cfg.color;
+  document.getElementById('result-time').textContent='Predicted at '+new Date().toLocaleTimeString('en-IN',{hour12:false});
+  // Probabilities
+  classKeys.forEach((k,i)=>{
+    const v=(probs[k]||0);
+    document.getElementById('p'+i).textContent=v.toFixed(1)+'%';
+    setTimeout(()=>{document.getElementById('pf'+i).style.width=v+'%';},100+i*100);
+  });
+}
+</script>
+{% endblock %}

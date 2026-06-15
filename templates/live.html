@@ -1,0 +1,502 @@
+{% extends "base.html" %}
+{% block title %}Live Streaming — NeuroGuard AI{% endblock %}
+{% block page_title %}Live IoT Stream Prediction{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+.live-layout{display:grid;grid-template-columns:350px 1fr;gap:22px;align-items:start;}
+.upload-panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px;}
+.stream-panel{display:flex;flex-direction:column;gap:18px;}
+.dropzone{
+  border:2px dashed var(--border2);border-radius:10px;padding:32px;text-align:center;
+  cursor:pointer;transition:all 0.3s;background:rgba(0,212,255,0.02);
+}
+.dropzone:hover,.dropzone.drag{border-color:var(--accent);background:rgba(0,212,255,0.05);}
+.dropzone i{font-size:32px;color:var(--accent);margin-bottom:12px;display:block;}
+.dropzone .dz-text{font-size:14px;color:var(--text2);}
+.dropzone .dz-sub{font-size:11px;color:var(--text2);margin-top:4px;opacity:0.7;}
+#file-input{display:none;}
+.file-info{background:rgba(0,212,255,0.05);border:1px solid rgba(0,212,255,0.2);border-radius:8px;padding:12px;margin-top:12px;display:none;}
+.control-row{display:flex;align-items:center;gap:10px;margin-top:14px;}
+.interval-input{
+  flex:1;padding:10px 12px;background:rgba(0,212,255,0.04);border:1px solid var(--border2);
+  border-radius:8px;color:var(--text);font-family:'Share Tech Mono';font-size:14px;outline:none;
+}
+.interval-input:focus{border-color:var(--accent);}
+.btn-simulate{
+  width:100%;margin-top:14px;padding:13px;border:none;border-radius:8px;cursor:pointer;
+  font-family:'Orbitron';font-size:12px;letter-spacing:2px;
+  background:linear-gradient(135deg,#00aa55,#00ff88);color:#000;
+  box-shadow:0 0 20px rgba(0,255,136,0.3);transition:all 0.3s;
+}
+.btn-stop{
+  width:100%;margin-top:8px;padding:11px;border:none;border-radius:8px;cursor:pointer;
+  font-family:'Orbitron';font-size:12px;letter-spacing:2px;
+  background:linear-gradient(135deg,#cc0033,#ff3366);color:#fff;
+  display:none;
+}
+/* Progress bar */
+.progress-wrap{background:rgba(255,255,255,0.05);border-radius:4px;height:6px;overflow:hidden;margin-top:12px;}
+.progress-bar{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:4px;width:0%;transition:width 0.5s;}
+/* Live meter - compact */
+.meter-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.mini-gauge{
+  background:var(--card);border:1px solid var(--border);border-radius:10px;
+  padding:16px;text-align:center;
+}
+.mini-gauge-title{font-size:10px;color:var(--text2);letter-spacing:1px;margin-bottom:10px;text-transform:uppercase;}
+.arc-container{position:relative;width:120px;height:64px;margin:0 auto;}
+.arc-container svg{width:100%;height:100%;}
+.arc-val{
+  position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);
+  font-family:'Orbitron';font-size:15px;font-weight:700;
+}
+/* Result card */
+.live-result{
+  background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;
+  display:flex;align-items:center;gap:16px;transition:all 0.4s;
+}
+.live-result-icon{
+  width:52px;height:52px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;
+  transition:all 0.4s;
+}
+.live-result-info{flex:1;}
+.live-result-class{font-family:'Orbitron';font-size:18px;font-weight:700;transition:color 0.4s;}
+.live-result-meta{font-size:12px;color:var(--text2);margin-top:3px;}
+.live-result-row{font-family:'Share Tech Mono';font-size:13px;color:var(--accent);}
+/* Alert popup */
+.alert-popup{
+  position:fixed;top:80px;right:24px;z-index:999;
+  background:rgba(255,51,102,0.15);border:1px solid var(--red);
+  border-radius:12px;padding:16px 22px;display:flex;align-items:center;gap:12px;
+  color:var(--red);font-weight:600;font-size:14px;
+  animation:alertIn 0.3s ease;backdrop-filter:blur(10px);
+  min-width:280px;
+}
+@keyframes alertIn{from{transform:translateX(120%);opacity:0;}to{transform:translateX(0);opacity:1;}}
+.alert-popup i{font-size:20px;animation:shake 0.5s ease infinite alternate;}
+@keyframes shake{0%{transform:rotate(-5deg);}100%{transform:rotate(5deg);}}
+/* Stats row */
+.stats-strip{display:flex;gap:14px;}
+.sstat{
+  flex:1;background:var(--card);border:1px solid var(--border);
+  border-radius:8px;padding:14px;text-align:center;
+}
+.sstat-val{font-family:'Orbitron';font-size:20px;font-weight:700;color:var(--accent);}
+.sstat-lbl{font-size:11px;color:var(--text2);margin-top:3px;letter-spacing:0.5px;}
+/* Graphs */
+.graphs-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.graph-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;}
+.graph-title{font-family:'Orbitron';font-size:10px;color:var(--text2);letter-spacing:2px;margin-bottom:12px;}
+canvas{width:100%!important;}
+/* Prob bars compact */
+.cprob-bars{display:flex;flex-direction:column;gap:8px;}
+.cprob-item{display:flex;align-items:center;gap:10px;font-size:12px;}
+.cprob-label{width:130px;color:var(--text2);}
+.cprob-track{flex:1;height:8px;background:rgba(255,255,255,0.05);border-radius:4px;overflow:hidden;}
+.cprob-fill{height:100%;border-radius:4px;transition:width 0.8s cubic-bezier(0.4,0,0.2,1);width:0%;}
+.cprob-pct{width:42px;text-align:right;font-family:'Share Tech Mono';font-size:11px;}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="live-layout">
+  <!-- Upload + Control Panel -->
+  <div class="upload-panel">
+    <div style="font-family:'Orbitron';font-size:11px;color:var(--accent);letter-spacing:3px;margin-bottom:14px;">UPLOAD LOG FILE</div>
+    <div class="dropzone" id="dropzone" onclick="document.getElementById('file-input').click()" ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFile(event)">
+      <i class="fas fa-cloud-upload-alt"></i>
+      <div class="dz-text">Click to upload or drag & drop</div>
+      <div class="dz-sub">CSV file • Same columns as manual input</div>
+    </div>
+    <input type="file" id="file-input" accept=".csv" onchange="uploadFile(this.files[0])"/>
+    <div class="file-info" id="file-info">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <i class="fas fa-file-csv" style="color:var(--green);font-size:18px;"></i>
+        <div>
+          <div id="file-name" style="font-weight:600;font-size:13px;"></div>
+          <div id="file-rows" style="font-size:11px;color:var(--text2);"></div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:16px;font-size:12px;color:var(--text2);letter-spacing:1px;">TIME INTERVAL (seconds)</div>
+    <div class="control-row">
+      <input type="number" class="interval-input" id="interval" value="3" min="1" max="30" step="1" placeholder="3"/>
+      <span style="font-size:11px;color:var(--text2);">sec/row</span>
+    </div>
+    <button class="btn-simulate" id="btn-simulate" onclick="startSimulation()" disabled>
+      ▶ SIMULATE LIVE STREAM
+    </button>
+    <button class="btn-stop" id="btn-stop" onclick="stopSimulation()">
+      ■ STOP STREAM
+    </button>
+    <div class="progress-wrap" id="progress-wrap" style="display:none;">
+      <div class="progress-bar" id="progress-bar"></div>
+    </div>
+    <div style="margin-top:8px;font-family:'Share Tech Mono';font-size:11px;color:var(--text2);" id="progress-text"></div>
+
+    <!-- Column Reference -->
+    <div style="margin-top:20px;border-top:1px solid var(--border);padding-top:16px;">
+      <div style="font-size:11px;color:var(--text2);letter-spacing:1px;margin-bottom:8px;">REQUIRED CSV COLUMNS</div>
+      <div style="font-size:11px;color:var(--text2);line-height:2;">
+        EEG_band_power, EEG_entropy,<br/>EEG_spike_rate, heart_rate,<br/>HRV, RR_interval,<br/>respiration_rate, SpO2_level
+      </div>
+    </div>
+  </div>
+
+  <!-- Stream Panel -->
+  <div class="stream-panel">
+    <!-- Stats strip -->
+    <div class="stats-strip">
+      <div class="sstat"><div class="sstat-val" id="s-processed">0</div><div class="sstat-lbl">Processed</div></div>
+      <div class="sstat"><div class="sstat-val" id="s-elapsed" style="color:var(--green);">0s</div><div class="sstat-lbl">Elapsed</div></div>
+      <div class="sstat"><div class="sstat-val" id="s-anomaly" style="color:var(--red);">0</div><div class="sstat-lbl">Anomalies</div></div>
+      <div class="sstat"><div class="sstat-val" id="s-normal" style="color:var(--green);">0</div><div class="sstat-lbl">Normal</div></div>
+    </div>
+
+    <!-- Live result display -->
+    <div class="live-result" id="live-result">
+      <div class="live-result-icon" id="lr-icon" style="background:rgba(255,255,255,0.05);color:var(--text2);">
+        <i class="fas fa-satellite-dish"></i>
+      </div>
+      <div class="live-result-info">
+        <div class="live-result-class" id="lr-class" style="color:var(--text2);">Awaiting Stream...</div>
+        <div class="live-result-meta" id="lr-meta">Upload a CSV file and click Simulate</div>
+      </div>
+      <div class="live-result-row" id="lr-row">ROW — / —</div>
+    </div>
+
+    <!-- Mini gauges -->
+    <div class="meter-row">
+      <div class="mini-gauge">
+        <div class="mini-gauge-title">SEIZURE RISK</div>
+        <div class="arc-container">
+          <svg viewBox="0 0 120 64">
+            <path d="M 10 60 A 50 50 0 0 1 110 60" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="10" stroke-linecap="round"/>
+            <path id="arc-seizure" d="M 10 60 A 50 50 0 0 1 110 60" fill="none" stroke="#ff3366" stroke-width="10" stroke-linecap="round"
+              stroke-dasharray="0 157" style="transition:stroke-dasharray 0.8s;"/>
+          </svg>
+          <div class="arc-val" id="arc-seizure-val" style="color:#ff3366;">0%</div>
+        </div>
+      </div>
+      <div class="mini-gauge">
+        <div class="mini-gauge-title">CARDIAC RISK</div>
+        <div class="arc-container">
+          <svg viewBox="0 0 120 64">
+            <path d="M 10 60 A 50 50 0 0 1 110 60" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="10" stroke-linecap="round"/>
+            <path id="arc-cardiac" d="M 10 60 A 50 50 0 0 1 110 60" fill="none" stroke="#ffcc00" stroke-width="10" stroke-linecap="round"
+              stroke-dasharray="0 157" style="transition:stroke-dasharray 0.8s;"/>
+          </svg>
+          <div class="arc-val" id="arc-cardiac-val" style="color:#ffcc00;">0%</div>
+        </div>
+      </div>
+      <div class="mini-gauge">
+        <div class="mini-gauge-title">RESPIRATORY RISK</div>
+        <div class="arc-container">
+          <svg viewBox="0 0 120 64">
+            <path d="M 10 60 A 50 50 0 0 1 110 60" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="10" stroke-linecap="round"/>
+            <path id="arc-resp" d="M 10 60 A 50 50 0 0 1 110 60" fill="none" stroke="#aa44ff" stroke-width="10" stroke-linecap="round"
+              stroke-dasharray="0 157" style="transition:stroke-dasharray 0.8s;"/>
+          </svg>
+          <div class="arc-val" id="arc-resp-val" style="color:#aa44ff;">0%</div>
+        </div>
+      </div>
+      <div class="mini-gauge">
+        <div class="mini-gauge-title">NORMAL</div>
+        <div class="arc-container">
+          <svg viewBox="0 0 120 64">
+            <path d="M 10 60 A 50 50 0 0 1 110 60" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="10" stroke-linecap="round"/>
+            <path id="arc-normal" d="M 10 60 A 50 50 0 0 1 110 60" fill="none" stroke="#00ff88" stroke-width="10" stroke-linecap="round"
+              stroke-dasharray="0 157" style="transition:stroke-dasharray 0.8s;"/>
+          </svg>
+          <div class="arc-val" id="arc-normal-val" style="color:#00ff88;">0%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Prob bars -->
+    <div class="graph-card">
+      <div class="graph-title">CURRENT PREDICTION PROBABILITIES</div>
+      <div class="cprob-bars">
+        <div class="cprob-item">
+          <div class="cprob-label" style="color:var(--green);">● Normal</div>
+          <div class="cprob-track"><div class="cprob-fill" id="cp0" style="background:var(--green);"></div></div>
+          <div class="cprob-pct" id="cpv0" style="color:var(--green);">0%</div>
+        </div>
+        <div class="cprob-item">
+          <div class="cprob-label" style="color:var(--red);">● Epileptic Seizure</div>
+          <div class="cprob-track"><div class="cprob-fill" id="cp1" style="background:var(--red);"></div></div>
+          <div class="cprob-pct" id="cpv1" style="color:var(--red);">0%</div>
+        </div>
+        <div class="cprob-item">
+          <div class="cprob-label" style="color:var(--yellow);">● Cardiac Abnormality</div>
+          <div class="cprob-track"><div class="cprob-fill" id="cp2" style="background:var(--yellow);"></div></div>
+          <div class="cprob-pct" id="cpv2" style="color:var(--yellow);">0%</div>
+        </div>
+        <div class="cprob-item">
+          <div class="cprob-label" style="color:var(--purple);">● Respiratory Distress</div>
+          <div class="cprob-track"><div class="cprob-fill" id="cp3" style="background:var(--purple);"></div></div>
+          <div class="cprob-pct" id="cpv3" style="color:var(--purple);">0%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Graphs -->
+    <div class="graphs-grid">
+      <div class="graph-card">
+        <div class="graph-title">CLASS PROBABILITY TREND (OVER TIME)</div>
+        <canvas id="trend-chart" height="160"></canvas>
+      </div>
+      <div class="graph-card">
+        <div class="graph-title">DETECTION DISTRIBUTION</div>
+        <canvas id="dist-chart" height="160"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Alert popup (hidden) -->
+<div class="alert-popup" id="alert-popup" style="display:none;">
+  <i class="fas fa-exclamation-triangle"></i>
+  <div>
+    <div style="font-size:12px;letter-spacing:1px;">ANOMALY DETECTED</div>
+    <div id="alert-class" style="font-size:16px;font-weight:700;"></div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+let sessionId = null, evtSource = null, startTime = null, elapsedTimer = null;
+let anomalyCount = 0, normalCount = 0, processedCount = 0;
+let classHistory = {Normal:[], 'Epileptic Seizure':[], 'Cardiac Abnormality':[], 'Respiratory Distress':[]};
+let classCounts = {Normal:0,'Epileptic Seizure':0,'Cardiac Abnormality':0,'Respiratory Distress':0};
+let totalRows = 0;
+
+// Beep sound
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+function beep(freq=880, dur=300){
+  try{
+    const ctx=new AudioCtx();
+    const osc=ctx.createOscillator();
+    const gain=ctx.createGain();
+    osc.connect(gain);gain.connect(ctx.destination);
+    osc.frequency.value=freq;osc.type='sine';
+    gain.gain.setValueAtTime(0.3,ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+dur/1000);
+    osc.start();osc.stop(ctx.currentTime+dur/1000);
+  }catch(e){}
+}
+
+// Charts
+const commonOpts = {
+  responsive:true,
+  animation:{duration:400},
+  plugins:{legend:{labels:{color:'#7090a0',font:{family:'Rajdhani',size:11}}}},
+  scales:{
+    x:{ticks:{color:'#7090a0',maxTicksLimit:8,font:{family:'Share Tech Mono',size:9}},grid:{color:'rgba(255,255,255,0.04)'}},
+    y:{ticks:{color:'#7090a0',font:{family:'Share Tech Mono',size:9}},grid:{color:'rgba(255,255,255,0.04)'},min:0,max:100}
+  }
+};
+
+const trendChart = new Chart(document.getElementById('trend-chart'),{
+  type:'line',
+  data:{
+    labels:[],
+    datasets:[
+      {label:'Normal',data:[],borderColor:'#00ff88',backgroundColor:'rgba(0,255,136,0.05)',tension:0.4,pointRadius:2,borderWidth:2},
+      {label:'Seizure',data:[],borderColor:'#ff3366',backgroundColor:'rgba(255,51,102,0.05)',tension:0.4,pointRadius:2,borderWidth:2},
+      {label:'Cardiac',data:[],borderColor:'#ffcc00',backgroundColor:'rgba(255,204,0,0.05)',tension:0.4,pointRadius:2,borderWidth:2},
+      {label:'Respiratory',data:[],borderColor:'#aa44ff',backgroundColor:'rgba(170,68,255,0.05)',tension:0.4,pointRadius:2,borderWidth:2},
+    ]
+  },
+  options:{...commonOpts}
+});
+
+const distChart = new Chart(document.getElementById('dist-chart'),{
+  type:'doughnut',
+  data:{
+    labels:['Normal','Epileptic Seizure','Cardiac Abnormality','Respiratory Distress'],
+    datasets:[{
+      data:[0,0,0,0],
+      backgroundColor:['rgba(0,255,136,0.7)','rgba(255,51,102,0.7)','rgba(255,204,0,0.7)','rgba(170,68,255,0.7)'],
+      borderColor:['#00ff88','#ff3366','#ffcc00','#aa44ff'],
+      borderWidth:2
+    }]
+  },
+  options:{
+    responsive:true,animation:{duration:400},
+    plugins:{legend:{labels:{color:'#7090a0',font:{family:'Rajdhani',size:11}}}}
+  }
+});
+
+// File drag/drop
+function dragOver(e){e.preventDefault();document.getElementById('dropzone').classList.add('drag');}
+function dragLeave(e){document.getElementById('dropzone').classList.remove('drag');}
+function dropFile(e){
+  e.preventDefault();
+  document.getElementById('dropzone').classList.remove('drag');
+  const f=e.dataTransfer.files[0];
+  if(f) uploadFile(f);
+}
+
+async function uploadFile(file){
+  if(!file) return;
+  const fd=new FormData();fd.append('file',file);
+  const res=await fetch('/api/upload_log',{method:'POST',body:fd});
+  const data=await res.json();
+  if(data.success){
+    sessionId=data.session_id;totalRows=data.rows;
+    document.getElementById('file-info').style.display='block';
+    document.getElementById('file-name').textContent=file.name;
+    document.getElementById('file-rows').textContent=data.rows+' rows detected';
+    document.getElementById('btn-simulate').disabled=false;
+    showNotification(`CSV loaded: ${data.rows} rows ready`,'success');
+  } else showNotification(data.message,'error');
+}
+
+function startSimulation(){
+  if(!sessionId) return;
+  const interval=parseFloat(document.getElementById('interval').value)||3;
+  resetStats();
+  document.getElementById('btn-simulate').style.display='none';
+  document.getElementById('btn-stop').style.display='block';
+  document.getElementById('progress-wrap').style.display='block';
+  startTime=Date.now();
+  elapsedTimer=setInterval(()=>{
+    const s=Math.floor((Date.now()-startTime)/1000);
+    document.getElementById('s-elapsed').textContent=s+'s';
+  },1000);
+  evtSource=new EventSource(`/api/stream_predict/${sessionId}?interval=${interval}`);
+  evtSource.onmessage=handleEvent;
+  evtSource.onerror=()=>evtSource.close();
+}
+
+function stopSimulation(){
+  if(evtSource) evtSource.close();
+  fetch(`/api/stop_stream/${sessionId}`,{method:'POST'})
+    .then(r=>r.json()).then(d=>{
+      if(d.success) showNotification('Stream stopped. Report saved: '+d.report_id,'info');
+    });
+  endSimulation();
+}
+
+function endSimulation(){
+  clearInterval(elapsedTimer);
+  document.getElementById('btn-simulate').style.display='block';
+  document.getElementById('btn-stop').style.display='none';
+}
+
+function handleEvent(e){
+  const msg=JSON.parse(e.data);
+  if(msg.type==='prediction'){
+    processedCount++;
+    const d=msg.data;
+    updateDisplay(d);
+    // Progress
+    const pct=(d.row/d.total)*100;
+    document.getElementById('progress-bar').style.width=pct+'%';
+    document.getElementById('progress-text').textContent=`Row ${d.row} of ${d.total} • ${d.timestamp}`;
+    document.getElementById('s-processed').textContent=processedCount;
+    // Anomaly
+    if(d.label!=='Normal'){
+      anomalyCount++;
+      document.getElementById('s-anomaly').textContent=anomalyCount;
+      showAlert(d.label);
+      beep(660,400);
+    } else {
+      normalCount++;
+      document.getElementById('s-normal').textContent=normalCount;
+    }
+    // Class counts
+    classCounts[d.label]=(classCounts[d.label]||0)+1;
+    distChart.data.datasets[0].data=[
+      classCounts['Normal'],classCounts['Epileptic Seizure'],
+      classCounts['Cardiac Abnormality'],classCounts['Respiratory Distress']
+    ];
+    distChart.update();
+    // Trend chart
+    const probs=d.probabilities;
+    trendChart.data.labels.push('R'+d.row);
+    trendChart.data.datasets[0].data.push(probs['Normal'].toFixed(1));
+    trendChart.data.datasets[1].data.push(probs['Epileptic Seizure'].toFixed(1));
+    trendChart.data.datasets[2].data.push(probs['Cardiac Abnormality'].toFixed(1));
+    trendChart.data.datasets[3].data.push(probs['Respiratory Distress'].toFixed(1));
+    if(trendChart.data.labels.length>30){
+      trendChart.data.labels.shift();
+      trendChart.data.datasets.forEach(ds=>ds.data.shift());
+    }
+    trendChart.update();
+  } else if(msg.type==='complete'||msg.type==='stopped'){
+    endSimulation();
+    const rid=msg.report_id;
+    if(rid) showNotification(`✓ Complete! Report ID: ${rid} saved.`,'success');
+  }
+}
+
+const clsCfg={
+  Normal:{color:'#00ff88',bg:'rgba(0,255,136,0.08)',border:'rgba(0,255,136,0.3)',icon:'fa-check-circle'},
+  'Epileptic Seizure':{color:'#ff3366',bg:'rgba(255,51,102,0.08)',border:'rgba(255,51,102,0.3)',icon:'fa-exclamation-triangle'},
+  'Cardiac Abnormality':{color:'#ffcc00',bg:'rgba(255,204,0,0.08)',border:'rgba(255,204,0,0.3)',icon:'fa-heartbeat'},
+  'Respiratory Distress':{color:'#aa44ff',bg:'rgba(170,68,255,0.08)',border:'rgba(170,68,255,0.3)',icon:'fa-lungs'}
+};
+const classKeys=['Normal','Epileptic Seizure','Cardiac Abnormality','Respiratory Distress'];
+const arcIds=['arc-normal','arc-seizure','arc-cardiac','arc-resp'];
+const arcVals=['arc-normal-val','arc-seizure-val','arc-cardiac-val','arc-resp-val'];
+
+function updateDisplay(d){
+  const cfg=clsCfg[d.label]||clsCfg['Normal'];
+  const probs=d.probabilities;
+  // Live result
+  const lr=document.getElementById('live-result');
+  lr.style.background=cfg.bg; lr.style.borderColor=cfg.border;
+  const icon=document.getElementById('lr-icon');
+  icon.style.background=cfg.bg; icon.style.color=cfg.color;
+  icon.innerHTML=`<i class="fas ${cfg.icon}"></i>`;
+  document.getElementById('lr-class').textContent=d.label;
+  document.getElementById('lr-class').style.color=cfg.color;
+  document.getElementById('lr-meta').textContent=`Predicted at ${d.timestamp}`;
+  document.getElementById('lr-row').textContent=`ROW ${d.row} / ${d.total}`;
+  // Prob bars
+  const pkeys=['Normal','Epileptic Seizure','Cardiac Abnormality','Respiratory Distress'];
+  pkeys.forEach((k,i)=>{
+    const v=(probs[k]||0);
+    document.getElementById('cp'+i).style.width=v+'%';
+    document.getElementById('cpv'+i).textContent=v.toFixed(1)+'%';
+  });
+  // Arcs — order: normal, seizure, cardiac, resp
+  const arcOrder=['Normal','Epileptic Seizure','Cardiac Abnormality','Respiratory Distress'];
+  arcOrder.forEach((k,i)=>{
+    const v=probs[k]||0;
+    const fill=(v/100)*157;
+    document.getElementById(arcIds[i]).style.strokeDasharray=`${fill} 157`;
+    document.getElementById(arcVals[i]).textContent=v.toFixed(0)+'%';
+  });
+}
+
+function showAlert(label){
+  const el=document.getElementById('alert-popup');
+  document.getElementById('alert-class').textContent=label.toUpperCase();
+  el.style.display='flex';
+  setTimeout(()=>{el.style.display='none';},3500);
+}
+
+function resetStats(){
+  anomalyCount=0;normalCount=0;processedCount=0;
+  classCounts={Normal:0,'Epileptic Seizure':0,'Cardiac Abnormality':0,'Respiratory Distress':0};
+  ['s-processed','s-elapsed','s-anomaly','s-normal'].forEach(id=>{
+    document.getElementById(id).textContent='0';
+  });
+  document.getElementById('s-elapsed').textContent='0s';
+  trendChart.data.labels=[];
+  trendChart.data.datasets.forEach(ds=>ds.data=[]);
+  trendChart.update();
+  distChart.data.datasets[0].data=[0,0,0,0];
+  distChart.update();
+  document.getElementById('progress-bar').style.width='0%';
+}
+</script>
+{% endblock %}

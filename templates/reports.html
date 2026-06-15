@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Reports — NeuroGuard AI{% endblock %}
+{% block page_title %}Session Reports{% endblock %}
+
+{% block extra_head %}
+<style>
+.reports-grid{display:flex;flex-direction:column;gap:16px;}
+.report-card{
+  background:var(--card);border:1px solid var(--border);border-radius:12px;
+  padding:22px;display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center;
+  transition:all 0.3s;
+}
+.report-card:hover{border-color:var(--border2);transform:translateX(3px);}
+.report-id{font-family:'Share Tech Mono';font-size:11px;color:var(--accent);letter-spacing:1px;margin-bottom:6px;}
+.report-date{font-size:13px;color:var(--text2);margin-bottom:12px;}
+.report-stats{display:flex;gap:20px;flex-wrap:wrap;}
+.rstat{font-size:13px;}
+.rstat span{font-weight:700;color:var(--text);}
+.class-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+.chip{padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:0.5px;}
+.chip.normal{background:rgba(0,255,136,0.1);color:var(--green);border:1px solid rgba(0,255,136,0.2);}
+.chip.seizure{background:rgba(255,51,102,0.1);color:var(--red);border:1px solid rgba(255,51,102,0.2);}
+.chip.cardiac{background:rgba(255,204,0,0.1);color:var(--yellow);border:1px solid rgba(255,204,0,0.2);}
+.chip.respiratory{background:rgba(170,68,255,0.1);color:var(--purple);border:1px solid rgba(170,68,255,0.2);}
+.report-actions{display:flex;flex-direction:column;gap:8px;align-items:flex-end;}
+.empty-state{
+  text-align:center;padding:80px 20px;color:var(--text2);
+}
+.empty-state i{font-size:48px;margin-bottom:16px;opacity:0.3;display:block;}
+.empty-state p{font-size:15px;}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="section-header">HISTORICAL DATA</div>
+<div class="section-title">Session Reports
+  <span style="font-size:14px;color:var(--text2);font-family:'Rajdhani';font-weight:400;margin-left:12px;">{{ reports|length }} reports</span>
+</div>
+
+{% if not reports %}
+<div class="empty-state">
+  <i class="fas fa-folder-open"></i>
+  <p>No reports yet. Run a Live Stream Prediction to generate reports.</p>
+  <a href="/live" class="btn btn-primary" style="display:inline-flex;margin-top:20px;">
+    <i class="fas fa-satellite-dish"></i> Start Live Streaming
+  </a>
+</div>
+{% else %}
+<div class="reports-grid">
+  {% for r in reports %}
+  <div class="report-card">
+    <div>
+      <div class="report-id">REPORT #{{ r.id }} {% if r.get('stopped_early') %}<span style="color:var(--orange);">• STOPPED EARLY</span>{% endif %}</div>
+      <div class="report-date"><i class="fas fa-calendar" style="margin-right:6px;"></i>{{ r.created_at }}</div>
+      <div class="report-stats">
+        <div class="rstat"><span>{{ r.rows_processed }}</span> rows processed</div>
+        <div class="rstat"><span>{{ r.total_time }}s</span> total time</div>
+        {% for cls, cnt in r.class_counts.items() %}
+        <div class="rstat"><span>{{ cnt }}</span> {{ cls.split()[0] }}</div>
+        {% endfor %}
+      </div>
+      <div class="class-chips">
+        {% for cls, cnt in r.class_counts.items() %}
+          {% if cls == 'Normal' %}<div class="chip normal">● Normal: {{ cnt }}</div>
+          {% elif 'Seizure' in cls %}<div class="chip seizure">● Seizure: {{ cnt }}</div>
+          {% elif 'Cardiac' in cls %}<div class="chip cardiac">● Cardiac: {{ cnt }}</div>
+          {% elif 'Respiratory' in cls %}<div class="chip respiratory">● Respiratory: {{ cnt }}</div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+    <div class="report-actions">
+      <a href="/api/download_report/{{ r.id }}" class="btn btn-ghost" style="font-size:12px;">
+        <i class="fas fa-download"></i> Download
+      </a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}
